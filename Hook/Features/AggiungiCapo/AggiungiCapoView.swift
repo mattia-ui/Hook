@@ -78,7 +78,8 @@ struct AggiungiCapoView: View {
                 }
 
                 Section {
-                    grigliaCategorie
+                    SceltaCategoria(selezione: $categoria)
+                        .padding(.vertical, 4)
                 } header: {
                     Text("Categoria")
                 } footer: {
@@ -92,6 +93,8 @@ struct AggiungiCapoView: View {
                     TextField("Facoltativo, es. Camicia bianca", text: $nome)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Tema.sfondo.ignoresSafeArea())
             .navigationTitle("Nuovo capo")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -144,8 +147,8 @@ struct AggiungiCapoView: View {
 
     private var anteprima: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Color(.secondarySystemBackground))
+            RoundedRectangle(cornerRadius: Tema.raggio, style: .continuous)
+                .fill(Tema.riquadro)
             if let immagineFinale {
                 Image(uiImage: immagineFinale)
                     .resizable()
@@ -156,12 +159,11 @@ struct AggiungiCapoView: View {
                     .id(usaRitaglio)
             } else {
                 VStack(spacing: 8) {
-                    Image(systemName: "tshirt")
-                        .font(.system(size: 44))
+                    IconaCategoria(categoria: .top, dimensione: 64)
                     Text("Scegli o scatta una foto del capo")
                         .font(.subheadline)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Tema.tenue)
             }
             if inAnalisi {
                 VStack(spacing: 8) {
@@ -180,46 +182,18 @@ struct AggiungiCapoView: View {
         HStack(spacing: 12) {
             PhotosPicker(selection: $selezioneFoto, matching: .images) {
                 Label("Libreria", systemImage: "photo.on.rectangle")
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(BottoneTenue())
             if fotocameraDisponibile {
                 Button {
                     mostraFotocamera = true
                 } label: {
                     Label("Fotocamera", systemImage: "camera")
-                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(BottoneTenue())
             }
         }
         .disabled(inAnalisi)
-    }
-
-    private var grigliaCategorie: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 8)], spacing: 8) {
-            ForEach(Categoria.allCases) { valore in
-                Button {
-                    categoria = valore
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: valore.simbolo)
-                            .font(.title3)
-                        Text(valore.nome)
-                            .font(.caption)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(
-                        categoria == valore ? Color.accentColor.opacity(0.18) : Color(.tertiarySystemFill),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    )
-                    .foregroundStyle(categoria == valore ? Color.accentColor : Color.primary)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(categoria == valore ? .isSelected : [])
-            }
-        }
-        .padding(.vertical, 4)
     }
 
     // MARK: - Azioni

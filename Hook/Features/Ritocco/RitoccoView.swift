@@ -77,6 +77,7 @@ struct RitoccoView: View {
                 comandi
             }
             .padding()
+            .background(Tema.sfondo.ignoresSafeArea())
             .navigationTitle("Ritocca")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

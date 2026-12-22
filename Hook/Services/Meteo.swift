@@ -36,6 +36,19 @@ struct Meteo: Equatable, Sendable {
         }
     }
 
+    enum Cielo: Equatable, Sendable {
+        case sereno, nuvole, pioggia, neve
+    }
+
+    var cielo: Cielo {
+        switch codice {
+        case 0, 1: .sereno
+        case 51...67, 80...82, 95...99: .pioggia
+        case 71...77, 85, 86: .neve
+        default: .nuvole
+        }
+    }
+
     var simbolo: String {
         switch codice {
         case 0: "sun.max.fill"

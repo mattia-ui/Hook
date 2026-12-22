@@ -1,5 +1,4 @@
 import SwiftData
-import UIKit
 
 /// Dati finti per le anteprime di Xcode.
 @MainActor
@@ -8,18 +7,13 @@ enum PreviewData {
         let config = ModelConfiguration(isStoredInMemoryOnly: true)
         // swiftlint:disable:next force_try
         let container = try! ModelContainer(for: Capo.self, Outfit.self, configurations: config)
-        let colori: [(Categoria, UIColor)] = [
-            (.top, .systemTeal), (.top, .systemPink), (.pantaloni, .systemIndigo),
-            (.scarpe, .brown), (.capispalla, .darkGray), (.accessori, .systemYellow),
+        let esempi: [(Categoria, String, String)] = [
+            (.top, "Camicia azzurra", "#C9D6EA"), (.top, "Maglia pesca", "#E9A78B"), (.pantaloni, "Jeans", "#3F557A"),
+            (.scarpe, "Sneakers", "#D98E6B"), (.capispalla, "Trench", "#8FA3B8"), (.accessori, "Occhiali", "#26313F"),
         ]
         var capi: [Capo] = []
-        for (categoria, colore) in colori {
-            let immagine = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 360)).image { ctx in
-                colore.setFill()
-                ctx.fill(CGRect(x: 0, y: 0, width: 300, height: 360))
-            }
-            let dati = immagine.jpegData(compressionQuality: 0.8)
-            let capo = Capo(categoria: categoria, foto: dati, miniatura: dati)
+        for (categoria, nome, colore) in esempi {
+            let capo = Capo(nome: nome, categoria: categoria, foto: nil, miniatura: nil, coloreHex: colore)
             container.mainContext.insert(capo)
             capi.append(capo)
         }

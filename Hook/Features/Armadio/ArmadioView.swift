@@ -7,10 +7,10 @@ struct ArmadioView: View {
     @Query(sort: \Capo.creatoIl, order: .reverse) private var capi: [Capo]
 
     @State private var filtro: Categoria?
-    @State private var mostraAggiunta = false
+    @Binding var mostraAggiunta: Bool
     @State private var daEliminare: Capo?
 
-    private let colonne = [GridItem(.adaptive(minimum: 104), spacing: 12)]
+    private let colonne = [GridItem(.adaptive(minimum: 150), spacing: 14)]
 
     private var capiFiltrati: [Capo] {
         guard let filtro else { return capi }
@@ -22,22 +22,22 @@ struct ArmadioView: View {
             Group {
                 if capi.isEmpty {
                     statoVuoto
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
-                        FiltroCategorie(selezione: $filtro)
+                        FiltroCategorie(selezione: $filtro, capi: capi)
                             .padding(.vertical, 8)
                         if capiFiltrati.isEmpty {
-                            ContentUnavailableView(
-                                "Nessun capo in questa categoria",
-                                systemImage: filtro?.simbolo ?? "hanger"
-                            )
-                            .padding(.top, 40)
+                            Text("Nessun capo in questa categoria")
+                                .foregroundStyle(Tema.tenue)
+                                .padding(.top, 60)
                         } else {
                             griglia
                         }
                     }
                 }
             }
+            .background(Tema.sfondo.ignoresSafeArea())
             .navigationTitle("Armadio")
             .navigationDestination(for: Capo.self) { capo in
                 CapoDettaglioView(capo: capo)
@@ -70,21 +70,25 @@ struct ArmadioView: View {
     }
 
     private var griglia: some View {
-        LazyVGrid(columns: colonne, spacing: 12) {
+        LazyVGrid(columns: colonne, spacing: 20) {
             ForEach(capiFiltrati) { capo in
                 NavigationLink(value: capo) {
-                    CapoThumbnail(capo: capo)
-                        .aspectRatio(3 / 4, contentMode: .fit)
-                        .overlay(alignment: .topTrailing) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        CapoThumbnail(capo: capo)
+                            .aspectRatio(7 / 8, contentMode: .fit)
+                        HStack(spacing: 6) {
+                            Text(capo.titolo)
+                                .font(.subheadline.weight(.medium))
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
                             if capo.preferito {
                                 Image(systemName: "heart.fill")
                                     .font(.caption)
-                                    .foregroundStyle(.white)
-                                    .padding(6)
-                                    .background(.black.opacity(0.35), in: Circle())
-                                    .padding(6)
+                                    .foregroundStyle(Tema.accento)
+                                    .accessibilityLabel("Preferito")
                             }
                         }
+                    }
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
@@ -107,18 +111,15 @@ struct ArmadioView: View {
     }
 
     private var statoVuoto: some View {
-        ContentUnavailableView {
-            Label("Il tuo armadio è vuoto", systemImage: "hanger")
-        } description: {
-            Text("Fotografa i tuoi capi per iniziare a creare outfit.")
-        } actions: {
-            Button("Aggiungi il primo capo") { mostraAggiunta = true }
-                .buttonStyle(.borderedProminent)
-        }
+        StatoVuoto(
+            titolo: "Il tuo armadio è vuoto",
+            testo: "Fotografa i tuoi capi per iniziare a creare outfit.",
+            azione: "Aggiungi il primo capo"
+        ) { mostraAggiunta = true }
     }
 }
 
 #Preview {
-    ArmadioView()
+    ArmadioView(mostraAggiunta: .constant(false))
         .modelContainer(PreviewData.container)
 }

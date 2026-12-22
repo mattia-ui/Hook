@@ -8,30 +8,29 @@ struct OutfitListView: View {
     @Query private var capi: [Capo]
     @State private var mostraNuovo = false
 
-    private let colonne = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    private let colonne = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
 
     var body: some View {
         NavigationStack {
             Group {
                 if outfit.isEmpty {
-                    ContentUnavailableView {
-                        Label("Nessun outfit", systemImage: "rectangle.stack")
-                    } description: {
-                        Text(capi.isEmpty
-                             ? "Aggiungi prima qualche capo all'armadio."
-                             : "Combina i tuoi capi e salva i look che ti piacciono.")
-                    } actions: {
-                        if !capi.isEmpty {
-                            Button("Crea un outfit") { mostraNuovo = true }
-                                .buttonStyle(.borderedProminent)
-                        }
-                    }
+                    StatoVuoto(
+                        titolo: "Nessun outfit",
+                        testo: capi.isEmpty
+                            ? "Aggiungi prima qualche capo all'armadio."
+                            : "Combina i tuoi capi e salva i look che ti piacciono.",
+                        azione: capi.isEmpty ? nil : "Crea un outfit"
+                    ) { mostraNuovo = true }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
-                        LazyVGrid(columns: colonne, spacing: 12) {
+                        LazyVGrid(columns: colonne, spacing: 20) {
                             ForEach(outfit) { elemento in
-                                OutfitCard(outfit: elemento)
-                                    .contextMenu {
+                                NavigationLink(value: elemento) {
+                                    OutfitCard(outfit: elemento)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
                                         Button {
                                             elemento.preferito.toggle()
                                         } label: {
@@ -50,7 +49,11 @@ struct OutfitListView: View {
                     }
                 }
             }
+            .background(Tema.sfondo.ignoresSafeArea())
             .navigationTitle("Outfit")
+            .navigationDestination(for: Outfit.self) { elemento in
+                OutfitDettaglioView(outfit: elemento)
+            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -68,36 +71,24 @@ struct OutfitListView: View {
     }
 }
 
-/// "Cartolina" di un outfit: i capi impilati su sfondo neutro.
+/// "Cartolina" di un outfit: la composizione dei capi e il nome.
 struct OutfitCard: View {
     let outfit: Outfit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            let capi = Array(outfit.capiOrdinati.prefix(4))
-            VStack(spacing: 4) {
-                ForEach(capi) { capo in
-                    CapoThumbnail(capo: capo, cornerRadius: 10)
-                        .frame(height: capi.count > 2 ? 64 : 96)
-                }
-                if capi.isEmpty {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(.tertiarySystemFill))
-                        .frame(height: 96)
-                }
-            }
-            .padding(8)
-            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-            HStack {
+            ComposizioneOutfit(capi: outfit.capiOrdinati)
+                .aspectRatio(4 / 5, contentMode: .fit)
+            HStack(spacing: 6) {
                 Text(outfit.titolo)
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.medium))
                     .lineLimit(1)
-                Spacer()
+                Spacer(minLength: 0)
                 if outfit.preferito {
                     Image(systemName: "heart.fill")
                         .font(.caption)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Tema.accento)
+                        .accessibilityLabel("Preferito")
                 }
             }
         }

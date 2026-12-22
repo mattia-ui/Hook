@@ -18,28 +18,26 @@ struct CapoDettaglioView: View {
     var body: some View {
         Form {
             Section {
-                Group {
-                    if let immagine {
-                        Image(uiImage: immagine)
-                            .resizable()
-                            .scaledToFit()
-                    } else {
-                        CapoThumbnail(capo: capo)
-                            .aspectRatio(3 / 4, contentMode: .fit)
+                Tema.riquadro
+                    .overlay {
+                        if let immagine {
+                            Image(uiImage: immagine)
+                                .resizable()
+                                .scaledToFit()
+                                .shadow(color: .black.opacity(capo.fotoOriginale == nil ? 0 : 0.14), radius: 8, y: 6)
+                                .padding(capo.fotoOriginale == nil ? 0 : 28)
+                        } else {
+                            ImmagineCapo(capo: capo).padding(40)
+                        }
                     }
-                }
-                .frame(maxWidth: .infinity, maxHeight: 420)
+                    .frame(height: 380)
+                    .clipShape(RoundedRectangle(cornerRadius: Tema.raggio, style: .continuous))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
 
             Section("Dettagli") {
                 TextField("Nome (facoltativo)", text: $capo.nome)
-                Picker("Categoria", selection: $capo.categoria) {
-                    ForEach(Categoria.allCases) { categoria in
-                        Label(categoria.nome, systemImage: categoria.simbolo).tag(categoria)
-                    }
-                }
                 Toggle("Preferito", isOn: $capo.preferito)
                 if let nomeColore = capo.nomeColore, let hex = capo.coloreHex {
                     HStack {
@@ -53,6 +51,11 @@ struct CapoDettaglioView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            }
+
+            Section("Categoria") {
+                SceltaCategoria(selezione: $capo.categoria)
+                    .padding(.vertical, 4)
             }
 
             Section {
@@ -103,6 +106,8 @@ struct CapoDettaglioView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Tema.sfondo.ignoresSafeArea())
         .navigationTitle(capo.titolo)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

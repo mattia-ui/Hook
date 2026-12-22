@@ -3,6 +3,9 @@ import SwiftData
 
 /// Schermata "Oggi": meteo del posto in cui sei e un outfit suggerito con i tuoi capi.
 struct OggiView: View {
+    /// Porta all'armadio e apre l'aggiunta di un capo.
+    var aggiungiCapo: () -> Void = {}
+
     @Environment(\.modelContext) private var context
     @Query private var capi: [Capo]
 
@@ -35,11 +38,16 @@ struct OggiView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .font(.subheadline)
+                        .foregroundStyle(Tema.tenue)
+                        .padding(.bottom, -8)
                     schedaMeteo
                     schedaOutfit
                 }
                 .padding()
             }
+            .background(Tema.sfondo.ignoresSafeArea())
             .navigationTitle("Oggi")
             .refreshable { await caricaMeteo() }
             .task { await caricaMeteo() }
@@ -57,33 +65,33 @@ struct OggiView: View {
                 HStack(spacing: 12) {
                     ProgressView()
                     Text("Controllo il meteo…")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Tema.tenue)
                 }
                 .frame(maxWidth: .infinity, minHeight: 110)
             case .pronto(let meteo):
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .center, spacing: 16) {
-                        Image(systemName: meteo.simbolo)
-                            .symbolRenderingMode(.multicolor)
-                            .font(.system(size: 48))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("\(Int(meteo.temperatura.rounded()))°")
-                                .font(.system(size: 44, weight: .semibold, design: .rounded))
-                            Text(meteo.descrizione)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 4) {
-                            Label("\(Int(meteo.massima.rounded()))°", systemImage: "arrow.up")
-                            Label("\(Int(meteo.minima.rounded()))°", systemImage: "arrow.down")
-                            Label("\(meteo.probabilitaPioggia)%", systemImage: "drop")
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .labelStyle(.titleAndIcon)
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(Int(meteo.temperatura.rounded()))°")
+                            .font(.system(size: 54, weight: .light))
+                        Text(meteo.descrizione)
+                            .font(.headline)
+                        Text(meteo.consiglio)
+                            .font(.subheadline)
+                            .foregroundStyle(Tema.tenue)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(meteo.consiglio)
-                        .font(.subheadline.weight(.medium))
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Image(systemName: meteo.simbolo)
+                            .symbolRenderingMode(.hierarchical)
+                            .font(.system(size: 34))
+                            .padding(.vertical, 8)
+                        Text("max \(Int(meteo.massima.rounded()))°")
+                        Text("min \(Int(meteo.minima.rounded()))°")
+                        Text("pioggia \(meteo.probabilitaPioggia)%")
+                    }
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(Tema.tenue)
                 }
                 .accessibilityElement(children: .combine)
             case .permessoNegato:
@@ -106,8 +114,18 @@ struct OggiView: View {
                 }
             }
         }
-        .padding()
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(20)
+        .background(coloreCielo, in: RoundedRectangle(cornerRadius: Tema.raggio, style: .continuous))
+    }
+
+    /// La card prende il colore del cielo.
+    private var coloreCielo: Color {
+        switch meteo?.cielo {
+        case .sereno: Tema.cieloSereno
+        case .pioggia: Tema.cieloPioggia
+        case .neve: Tema.cieloNeve
+        case .nuvole, nil: Tema.cieloNuvole
+        }
     }
 
     private func avviso(titolo: String, testo: String, azione: String, esegui: @escaping () -> Void) -> some View {
@@ -116,9 +134,10 @@ struct OggiView: View {
                 .font(.headline)
             Text(testo)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Tema.tenue)
             Button(azione, action: esegui)
-                .buttonStyle(.bordered)
+                .buttonStyle(BottoneTenue())
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -127,56 +146,57 @@ struct OggiView: View {
 
     @ViewBuilder
     private var schedaOutfit: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Cosa mettere oggi")
-                .font(.title3.weight(.semibold))
+        let capiSuggeriti = Outfit.ordina(suggeriti)
+        if capiSuggeriti.isEmpty {
+            StatoVuoto(
+                titolo: "Ancora pochi capi",
+                testo: "Aggiungi una maglia e un paio di pantaloni, oppure un vestito, e qui troverai l'outfit del giorno.",
+                azione: "Aggiungi un capo",
+                esegui: aggiungiCapo
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.top, 12)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Cosa mettere")
+                    .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
 
-            let capiSuggeriti = suggeriti
-            if capiSuggeriti.isEmpty {
-                ContentUnavailableView {
-                    Label("Ancora pochi capi", systemImage: "hanger")
-                } description: {
-                    Text("Aggiungi almeno una maglia e un paio di pantaloni, oppure un vestito, e qui troverai l'outfit del giorno.")
-                }
-            } else {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(capiSuggeriti) { capo in
-                        VStack(alignment: .leading, spacing: 4) {
-                            CapoThumbnail(capo: capo)
-                                .aspectRatio(3 / 4, contentMode: .fit)
-                            Text(capo.titolo)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                }
-                .animation(.snappy, value: rimescolamenti)
+                ComposizioneOutfit(capi: capiSuggeriti)
+                    .aspectRatio(1, contentMode: .fit)
+                    .animation(.snappy, value: rimescolamenti)
 
-                HStack(spacing: 12) {
-                    Button {
+                Text(capiSuggeriti.map { $0.titolo }.joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(Tema.tenue)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+
+                HStack(spacing: 10) {
+                    Button("Cambia") {
                         rimescolamenti &+= 1
                         salvato = false
-                    } label: {
-                        Label("Rimescola", systemImage: "shuffle")
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(BottoneTenue())
 
                     Button {
                         salva(capiSuggeriti)
                     } label: {
-                        Label(salvato ? "Salvato" : "Salva outfit", systemImage: salvato ? "checkmark" : "heart")
-                            .frame(maxWidth: .infinity)
+                        if salvato {
+                            Label("Salvato", systemImage: "checkmark")
+                        } else {
+                            Text("Salva outfit")
+                        }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BottonePieno())
                     .disabled(salvato)
                 }
 
                 if meteo != nil {
                     Link("Dati meteo: Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Tema.tenue)
+                        .frame(maxWidth: .infinity)
                 }
             }
         }

@@ -26,17 +26,4 @@ enum Categoria: String, Codable, CaseIterable, Identifiable, Sendable {
         case .accessori: "Accessori"
         }
     }
-
-    var simbolo: String {
-        switch self {
-        case .top: "tshirt"
-        case .capispalla: "thermometer.snowflake"
-        case .pantaloni: "figure.walk"
-        case .gonne: "triangle"
-        case .vestiti: "figure.dress.line.vertical.figure"
-        case .scarpe: "shoe"
-        case .borse: "handbag"
-        case .accessori: "eyeglasses"
-        }
-    }
 }
