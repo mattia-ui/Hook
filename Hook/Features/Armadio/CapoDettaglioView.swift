@@ -8,6 +8,7 @@ struct CapoDettaglioView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confermaEliminazione = false
     @State private var inElaborazione = false
+    @State private var scontornoDaRitoccare: ScontornoIdentificabile?
     @State private var errore: String?
 
     private var immagine: UIImage? {
@@ -17,28 +18,26 @@ struct CapoDettaglioView: View {
     var body: some View {
         Form {
             Section {
-                Group {
-                    if let immagine {
-                        Image(uiImage: immagine)
-                            .resizable()
-                            .scaledToFit()
-                    } else {
-                        CapoThumbnail(capo: capo)
-                            .aspectRatio(3 / 4, contentMode: .fit)
+                Tema.riquadro
+                    .overlay {
+                        if let immagine {
+                            Image(uiImage: immagine)
+                                .resizable()
+                                .scaledToFit()
+                                .shadow(color: .black.opacity(capo.fotoOriginale == nil ? 0 : 0.14), radius: 8, y: 6)
+                                .padding(capo.fotoOriginale == nil ? 0 : 28)
+                        } else {
+                            ImmagineCapo(capo: capo).padding(40)
+                        }
                     }
-                }
-                .frame(maxWidth: .infinity, maxHeight: 420)
+                    .frame(height: 380)
+                    .clipShape(RoundedRectangle(cornerRadius: Tema.raggio, style: .continuous))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
 
             Section("Dettagli") {
                 TextField("Nome (facoltativo)", text: $capo.nome)
-                Picker("Categoria", selection: $capo.categoria) {
-                    ForEach(Categoria.allCases) { categoria in
-                        Label(categoria.nome, systemImage: categoria.simbolo).tag(categoria)
-                    }
-                }
                 Toggle("Preferito", isOn: $capo.preferito)
                 if let nomeColore = capo.nomeColore, let hex = capo.coloreHex {
                     HStack {
@@ -54,8 +53,25 @@ struct CapoDettaglioView: View {
                 }
             }
 
+            Section("Categoria") {
+                SceltaCategoria(selezione: $capo.categoria)
+                    .padding(.vertical, 4)
+            }
+
             Section {
                 if capo.fotoOriginale != nil {
+                    Button {
+                        Task { await preparaRitocco() }
+                    } label: {
+                        HStack {
+                            Label("Ritocca lo scontorno", systemImage: "eraser")
+                            if inElaborazione {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(inElaborazione)
                     Button {
                         ripristinaOriginale()
                     } label: {
@@ -90,6 +106,8 @@ struct CapoDettaglioView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Tema.sfondo.ignoresSafeArea())
         .navigationTitle(capo.titolo)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -109,6 +127,11 @@ struct CapoDettaglioView: View {
             }
         } message: {
             Text("Verrà tolto anche dagli outfit che lo contengono.")
+        }
+        .fullScreenCover(item: $scontornoDaRitoccare) { elemento in
+            RitoccoView(ritaglio: elemento.valore.ritaglio, originale: elemento.valore.originale) { nuovo in
+                Task { await salvaRitocco(nuovo) }
+            }
         }
         .alert("Qualcosa è andato storto",
                isPresented: Binding(get: { errore != nil }, set: { if !$0 { errore = nil } })) {
@@ -138,6 +161,38 @@ struct CapoDettaglioView: View {
         }
     }
 
+    /// Ricalcola lo scontorno automatico dalla foto originale e apre il ritocco a mano.
+    private func preparaRitocco() async {
+        guard let dati = capo.fotoOriginale, let foto = UIImage(data: dati) else { return }
+        inElaborazione = true
+        defer { inElaborazione = false }
+        do {
+            let scontorno = try await Task.detached(priority: .userInitiated) {
+                try Scontorno.scontorna(foto)
+            }.value
+            scontornoDaRitoccare = ScontornoIdentificabile(valore: scontorno)
+        } catch {
+            errore = "Non sono riuscito a ricalcolare lo scontorno di questa foto."
+        }
+    }
+
+    private func salvaRitocco(_ immagine: UIImage) async {
+        do {
+            let risultato = try await Task.detached(priority: .userInitiated) {
+                guard let ritagliata = ImageProcessing.ritagliaAiBordi(immagine) else {
+                    throw Scontorno.Errore.nessunSoggetto
+                }
+                return try ImageProcessing.prepara(ritagliata, trasparente: true)
+            }.value
+            withAnimation {
+                capo.foto = risultato.foto
+                capo.miniatura = risultato.miniatura
+            }
+        } catch {
+            errore = "Hai cancellato tutto il capo: tengo lo scontorno di prima."
+        }
+    }
+
     private func ripristinaOriginale() {
         guard let dati = capo.fotoOriginale, let foto = UIImage(data: dati),
               let risultato = try? ImageProcessing.prepara(foto) else { return }
@@ -147,4 +202,10 @@ struct CapoDettaglioView: View {
             capo.fotoOriginale = nil
         }
     }
+}
+
+/// Involucro per presentare uno scontorno con `fullScreenCover(item:)`.
+private struct ScontornoIdentificabile: Identifiable {
+    let id = UUID()
+    let valore: RisultatoScontorno
 }

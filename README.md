@@ -21,7 +21,8 @@ I test girano con `⌘U` e a ogni push su GitHub (vedi `.github/workflows/ios.ym
 | --- | --- |
 | `Hook/App` | Avvio dell'app e tab principali |
 | `Hook/Models` | Modelli SwiftData `Capo` e `Outfit`, categorie |
-| `Hook/Features` | Schermate: Armadio, Aggiungi capo, Outfit |
+| `Hook/Features` | Schermate: Introduzione, Oggi, Armadio, Aggiungi capo, Outfit |
+| `Hook/Design` | Colori, pulsanti e sagome dei capi |
 | `Hook/Components` | Viste riutilizzabili |
 | `Hook/Services` | Elaborazione immagini (e, dalla fase 2, scontorno e riconoscimento) |
 | `HookTests` | Test con Swift Testing |
@@ -30,6 +31,6 @@ I test girano con `⌘U` e a ogni push su GitHub (vedi `.github/workflows/ios.ym
 ## Roadmap
 
 1. Fondamenta SwiftUI + SwiftData ✅
-2. Scontorno automatico con Vision, colore dominante, riconoscimento categoria
-3. Editor outfit, nuovo design, onboarding, localizzazione
+2. Scontorno automatico con Vision, colore dominante, riconoscimento categoria ✅
+3. Nuovo design, icona e introduzione ✅ (localizzazione in inglese da fare)
 4. Pubblicazione: privacy, App Store, TestFlight

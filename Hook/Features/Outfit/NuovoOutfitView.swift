@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// Creazione di un outfit scegliendo i capi, divisi per categoria.
-/// L'editor a tela libera arriverà nella fase dedicata al design.
+/// In alto si vede subito come stanno insieme.
 struct NuovoOutfitView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -10,6 +10,10 @@ struct NuovoOutfitView: View {
 
     @State private var selezionati: Set<PersistentIdentifier> = []
     @State private var nome = ""
+
+    private var scelti: [Capo] {
+        Outfit.ordina(capi.filter { selezionati.contains($0.persistentModelID) })
+    }
 
     private var categoriePresenti: [Categoria] {
         Categoria.allCases.filter { categoria in capi.contains { $0.categoria == categoria } }
@@ -19,8 +23,21 @@ struct NuovoOutfitView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    TextField("Nome dell'outfit (facoltativo)", text: $nome)
-                        .textFieldStyle(.roundedBorder)
+                    ComposizioneOutfit(capi: scelti)
+                        .overlay {
+                            if scelti.isEmpty {
+                                Text("Tocca i capi qui sotto per provarli insieme")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Tema.tenue)
+                                    .padding()
+                            }
+                        }
+                        .frame(height: 300)
+                        .padding(.horizontal)
+                        .animation(.snappy, value: selezionati)
+
+                    TextField("Nome (facoltativo)", text: $nome)
+                        .font(.title3)
                         .padding(.horizontal)
 
                     ForEach(categoriePresenti) { categoria in
@@ -41,6 +58,7 @@ struct NuovoOutfitView: View {
                 }
                 .padding(.vertical)
             }
+            .background(Tema.sfondo.ignoresSafeArea())
             .navigationTitle("Nuovo outfit")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -74,17 +92,17 @@ struct NuovoOutfitView: View {
                 selezionati.insert(capo.persistentModelID)
             }
         } label: {
-            CapoThumbnail(capo: capo, cornerRadius: 14)
-                .frame(width: 104, height: 138)
+            CapoThumbnail(capo: capo, cornerRadius: 18)
+                .frame(width: 96, height: 112)
                 .overlay {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(attivo ? Color.accentColor : .clear, lineWidth: 3)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(attivo ? Tema.accento : .clear, lineWidth: 2.5)
                 }
                 .overlay(alignment: .topTrailing) {
                     if attivo {
                         Image(systemName: "checkmark.circle.fill")
                             .symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, Color.accentColor)
+                            .foregroundStyle(Tema.suAccento, Tema.accento)
                             .font(.title3)
                             .padding(6)
                     }
@@ -95,7 +113,6 @@ struct NuovoOutfitView: View {
     }
 
     private func salva() {
-        let scelti = capi.filter { selezionati.contains($0.persistentModelID) }
         let outfit = Outfit(nome: nome.trimmingCharacters(in: .whitespacesAndNewlines), capi: scelti)
         context.insert(outfit)
         dismiss()

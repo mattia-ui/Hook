@@ -18,8 +18,12 @@ final class Outfit {
 
     /// Capi ordinati per categoria (top, capispalla, ... accessori), per una visualizzazione coerente.
     var capiOrdinati: [Capo] {
+        Self.ordina(capi ?? [])
+    }
+
+    static func ordina(_ capi: [Capo]) -> [Capo] {
         let ordine = Categoria.allCases
-        return (capi ?? []).sorted {
+        return capi.sorted {
             (ordine.firstIndex(of: $0.categoria) ?? 0) < (ordine.firstIndex(of: $1.categoria) ?? 0)
         }
     }
